@@ -51,7 +51,8 @@ week. **Win+Shift+D** opens the list. In a terminal: `mado tasks "Tea in 5 min"`
 
 **One line is enough:** `Tea in 20 min`, `Stand-up every weekday 9:30`, `tomorrow 9:00 dentist`. The line below shows what was understood. The time stands at the end or at the start; a
 duration needs its "in" (`Run 20 min` stays as it is), and after words like "by", "until" or "next" nothing is taken for a time. If one was meant as text, press Ctrl+T. For the AI a day
-alone does not count, as "the weather tomorrow" is its question. English and German words work. Tab shows the buttons for the time and how often (Ctrl+R), if you like those better.
+alone does not count, as "the weather tomorrow" is its question. English and German words work. Tab shows the buttons for the time and how often (Ctrl+R), if you like those better:
+the arrow keys go between them, **Enter** chooses one and makes the task at once, Space only chooses it. With the mouse: the time, then *Add*.
 
 **In the list** (arrow down) the tasks stand under Due, Today, Later and To do; Done is folded, Enter opens it.
 

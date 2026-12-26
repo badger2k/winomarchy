@@ -27,7 +27,7 @@ AbstractButton {
         radius: 8
         color: root.highlighted ? root.theme.colors.accent : !root.enabled ? root.theme.colors.card : root.down ? root.theme.colors.selected : root.hovered ? root.theme.colors.controlHover : root.theme.colors.control
         border.width: root.visualFocus ? 1 : 0
-        border.color: root.theme.colors.accent
+        border.color: root.highlighted ? root.theme.colors.text : root.theme.colors.accent      // to be seen on the accent, too
     }
     contentItem: Label {
         text: root.text

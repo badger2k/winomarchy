@@ -470,8 +470,11 @@ Item {
     // ---------------------------------------------------------------- what the popup does
     function add(): void {
         now = Date.now()
-        if (words_ === "" || due === null)
+        // what is missing gets the cursor
+        if (words_ === "" || due === null) {
+            (words_ === "" ? field : when).forceActiveFocus()
             return
+        }
         const was = editing
         if (was !== "")
             remember([items.find(i => i.id === was)], false)
@@ -497,12 +500,68 @@ Item {
 
     // how often; without a time it is at nine
     function choose(id: string): void {
+        if (inText && inText.repeat !== "")
+            apart()
         repeat = id
         more = true
         if (id !== "" && when.text === "" && !inText)
             when.text = "9:00"
         else if (id === "" && when.text === "9:00")
             when.text = ""
+    }
+
+    // one of the buttons for the time
+    function choose_(time: string): void {
+        if (inText)
+            apart()
+        when.text = time
+    }
+
+    // A button is pressed for what the text says, too: the button counts, and the text is only the task
+    function apart(): void {
+        const was = inText
+        if (was.repeat !== "")
+            repeat = was.repeat
+        field.text = was.text
+        when.text = was.when
+    }
+
+    // ---- the keys in the rows for the time (1) and how often (2), and on the button Add (3)
+    function cells(tier: int): var {
+        const from = tier === 1 ? times : oftens, all = tier === 1 ? [when] : []
+        for (let i = 0; i < from.count; i++)
+            all.push(from.itemAt(i))
+        return all
+    }
+
+    // the one above or below
+    function near(item: Item, tier: int): void {
+        const middle = i => i.mapToItem(null, i.width / 2, 0).x, x = middle(item)
+        cells(tier).reduce((a, b) => Math.abs(middle(b) - x) < Math.abs(middle(a) - x) ? b : a).forceActiveFocus(Qt.TabFocusReason)
+    }
+
+    function cellKey(item: Item, tier: int, pick: var, event: var): bool {
+        const key = event.key
+        if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier))
+            return false
+        if (key === Qt.Key_Return || key === Qt.Key_Enter) {
+            if (!event.isAutoRepeat) {
+                if (pick)
+                    pick()
+                add()
+            }
+        } else if (key === Qt.Key_Left || key === Qt.Key_Right) {
+            const all = tier === 3 ? [] : cells(tier)
+            all[all.indexOf(item) + (key === Qt.Key_Left ? -1 : 1)]?.forceActiveFocus(Qt.TabFocusReason)
+        } else if (key === Qt.Key_Up)
+            tier === 1 || !more ? field.forceActiveFocus() : near(item, tier - 1)
+        else if (key === Qt.Key_Down)
+            tier === 1 ? near(item, 2) : enter()
+        else if (key === Qt.Key_Escape && editing !== "")
+            leave()
+        else
+            return false
+        return true
     }
 
     // an answer in the AI widget, to go on there; at: which one, 0: the last
@@ -605,7 +664,7 @@ Item {
         if (key === Qt.Key_Down)
             step(1)
         else if (key === Qt.Key_Up)
-            step(-1) || field.forceActiveFocus()
+            step(-1) || (more ? near(oftens.itemAt(0), 2) : field.forceActiveFocus())
         else if (key === Qt.Key_PageDown)
             step(8)
         else if (key === Qt.Key_PageUp)
@@ -838,6 +897,22 @@ Item {
 
     // a small button of a row of choices
     component Chip: MadoButton {
+        id: chip
+
+        property int tier: 0            // the row it is in, for the arrow keys; 0: none
+        property var pick: null         // Enter chooses it, and the task is made
+
+        Keys.onShortcutOverride: event => { if (event.key === Qt.Key_Escape && tier > 0 && root.editing !== "") event.accepted = true }      // else the popup closes
+        Keys.onPressed: event => {
+            if (tier > 0)
+                event.accepted = root.cellKey(chip, tier, pick, event)
+            else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && event.modifiers === Qt.NoModifier) {
+                event.accepted = true
+                if (!event.isAutoRepeat)
+                    click()
+            } else
+                event.accepted = false
+        }
         theme: root.theme
         leftPadding: 9
         rightPadding: 9
@@ -1373,7 +1448,7 @@ Item {
                             if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
                                 root.add()
                             else if (event.key === Qt.Key_Down)
-                                root.enter()
+                                root.more ? when.forceActiveFocus() : root.enter()
                             else if (event.key === Qt.Key_Tab) {
                                 root.more = true
                                 Qt.callLater(() => when.forceActiveFocus())
@@ -1441,7 +1516,9 @@ Item {
                             if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
                                 root.add()
                             else if (event.key === Qt.Key_Down)
-                                root.enter()
+                                root.near(when, 2)
+                            else if (event.key === Qt.Key_Right && event.modifiers === Qt.NoModifier && cursorPosition === length && selectedText === "")
+                                times.itemAt(0).forceActiveFocus(Qt.TabFocusReason)
                             else if (event.key === Qt.Key_Backtab || event.key === Qt.Key_Up)
                                 field.forceActiveFocus()
                             else if (event.key === Qt.Key_Escape && root.editing !== "")
@@ -1452,15 +1529,19 @@ Item {
                         }
                     }
                     Repeater {
+                        id: times
+
                         model: ["5 min", "15 min", "30 min", "1 h", "2 h", root.t("tomorrow")]
 
                         Chip {
                             required property string modelData
 
+                            tier: 1
+                            pick: () => root.choose_(modelData)
                             highlighted: when.text === modelData
                             text: modelData
                             // a second click takes it back
-                            onClicked: when.text = highlighted ? "" : modelData
+                            onClicked: root.choose_(highlighted ? "" : modelData)
                         }
                     }
                 }
@@ -1475,11 +1556,15 @@ Item {
                     spacing: 6
 
                     Repeater {
+                        id: oftens
+
                         model: root.repeats
 
                         Chip {
                             required property var modelData
 
+                            tier: 2
+                            pick: () => root.choose(modelData.id)
                             Layout.fillWidth: true
                             highlighted: root.often === modelData.id
                             text: modelData.name
@@ -1500,6 +1585,7 @@ Item {
 
                     Label {
                         Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignVCenter
                         text: root.due === null ? root.t("When? 20 min, 2 h, 14:30, friday 9:00, 24.12. 18:00")
                             : root.due === 0 ? root.forAi ? root.t("Without a time the AI starts right away") : root.t("Without a time it is a to-do")
                             : (root.inText ? "\u201c" + root.words_ + "\u201d   " : "") + root.shown(root.due) + (root.often ? ", " + root.repeated(root.often) : "") + (root.forAi ? "   " + (root.aiName !== "" ? root.aiName + " " + root.t("starts by itself then") : root.t("No AI tool that answers here is set up. Settings > AI")) : "")
@@ -1509,7 +1595,7 @@ Item {
                         wrapMode: Text.Wrap
                     }
                     Act {
-                        Layout.alignment: Qt.AlignTop
+                        Layout.alignment: Qt.AlignVCenter
                         visible: root.inText !== null || root.literal && root.editing === ""
                         text: root.literal ? root.t("Use the time") : root.t("Not a time")
                         ToolTip.visible: textArea.hovered
@@ -1518,6 +1604,14 @@ Item {
                         onPressed: { root.literal = !root.literal; field.forceActiveFocus() }
 
                         HoverHandler { id: textArea }
+                    }
+                    Chip {
+                        tier: 3
+                        Layout.alignment: Qt.AlignVCenter
+                        enabled: root.words_ !== "" && root.due !== null
+                        highlighted: enabled
+                        text: root.editing !== "" ? root.t("Save") : root.t("Add")
+                        onClicked: root.add()
                     }
                 }
 
@@ -1687,8 +1781,9 @@ Item {
                     readonly property string keys: root.sure !== "" ? root.t("Del again: take it out with its answers")
                         : list.activeFocus && root.chosen === root.doneHead ? root.t("Space: show or hide them") + "   " + root.t("Del: clear done")
                         : list.activeFocus && root.current ? (root.current.done ? root.t("Space: not done") : root.t("Space: done")) + "   " + (root.current.done && root.answered(root.current) ? root.t("Enter: the answers") : root.t("Enter: change") + (root.answered(root.current) ? "   " + root.t("Right: the answers") : "")) + "   " + root.t("1 2 3: +10 min, +1 h, tomorrow") + "   " + root.t("Del: remove") + (root.current.ai && !root.aiOff ? "   " + root.t("Ctrl+Enter: run now") : "")
+                        : Window.activeFocusItem?.tier === 1 || Window.activeFocusItem?.tier === 2 ? (root.words_ === "" ? root.t("Space: choose it") : (root.editing !== "" ? root.t("Enter: choose it and save") : root.t("Enter: choose it and add")) + "   " + root.t("Space: only choose it")) + "   " + root.t("Arrows: the others")
                         : root.editing !== "" ? root.t("Enter: save the change") + "   " + root.t("Esc: leave it as it was")
-                        : (field.text.trim() !== "" ? root.t("Enter: add") + "   " : "") + (root.more ? root.t("Ctrl+R: how often") : root.t("Tab: time")) + (aiChip.visible ? "   " + root.t("Ctrl+I: send to AI") : "") + (root.order.length > 0 ? "   " + root.t("Down: the list") : "")
+                        : (field.text.trim() !== "" ? root.t("Enter: add") + "   " : "") + (root.more ? root.t("Ctrl+R: how often") : root.t("Tab: time")) + (aiChip.visible ? "   " + root.t("Ctrl+I: send to AI") : "") + (root.order.length > 0 && !root.more ? "   " + root.t("Down: the list") : "")
                     text: keys.replace(/(\S) (?=\S)/g, "$1\u00a0")              // a new line only between two of them
                     color: root.colors.textTertiary
                     font.pixelSize: 11
