@@ -104,8 +104,8 @@ Item {
         if (before === null || !mainMonitor || !settings.own || settings.silent || settings.busy)
             return
         const fresh = list.filter(n => !before.has(n.id) && !settings.blocked.includes(n.appId)).slice(0, 4).reverse()
-        // one sound for several that come together
-        if (fresh.length > 0 && settings.sound !== false && Date.now() - rang > 3000) {
+        // one sound for several that come together; the alarms of Windows' clock ring by themselves
+        if (fresh.some(n => !String(n.appId).startsWith("Microsoft.WindowsAlarms_")) && settings.sound !== false && Date.now() - rang > 3000) {
             rang = Date.now()
             ringer.run()
         }

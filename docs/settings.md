@@ -115,12 +115,16 @@ list. **Win+N** opens it, too: the arrows choose, Enter opens, Del clears, Esc c
 A click does what a click on Windows' own popup does, right-click dismisses it. **Silent** (also with a right-click on the bell)
 shows no popups, only the list, and each app can be blocked. While a game or film is in fullscreen there are no popups.
 Buttons or text fields inside a notification are not there: a click opens the app. For this Windows' own Do not disturb is
-switched on (alarms only), which hides Windows' popups; choosing another entry, or uninstalling, puts that back.
+switched on (alarms only), which hides Windows' popups; choosing another entry, or uninstalling, puts that back. If it is switched off in Windows meanwhile, Madomakase switches it on again.
 
 **The sound:** Madomakase plays one when a popup comes, when a task is due and when the AI widget has an answer: a soft plop, or one of seven others. **Settings > Sound** has the
 choice, the volume and *Mute notifications* for all of them. Each can also be switched off by itself: *Sound* in Settings > Notifications, the switch in the Tasks widget, and *Sound when the
-answer is ready* in Settings > AI. *Silent* silences them, too. An app that plays a sound of its own does so as well. The sounds are by
+answer is ready* in Settings > AI. *Silent* silences them, too. The sounds are by
 [Aarni Koskela](https://github.com/akx/Notifications) and in the public domain (CC0); the plop is Madomakase's own.
+
+**No two sounds at once:** while Madomakase shows the notifications, Windows' sounds for them are off (*Notification*, *New Mail Notification* and the like in Windows' list of sounds). They
+come back when you let Windows show them again, or uninstall. Alarms and timers of Windows' clock still ring. A program that plays a sound by itself, not through Windows, still
+does: that is a setting of the program.
 
 ## Feedback
 

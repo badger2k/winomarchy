@@ -5,6 +5,11 @@
 // For "own" Windows still has to take them in, or there would be nothing to show: its switch stays on, and its Do not disturb
 // (alarms only) hides its own popups. Windows' notification service reads the switch when it starts, so it is started again.
 //
+// Then there is only our sound. Do not disturb silences Windows' popups, too, but it can be switched off in Windows at any time: the
+// helper hears of it (Watch) and switches it on again, and Windows' sounds for notifications are empty meanwhile (Hush). Alarms and
+// calls keep theirs, on purpose: Windows' own switch "Allow notifications to play sounds" would silence those as well (measured on
+// 26 December 2026), so it is left alone.
+//
 //   MadomakaseHelper.exe --notifications silent on|off      no popups, only the list
 //   MadomakaseHelper.exe --notifications sound              a new popup has come (MadoNotifications.qml): the sound chosen in Settings > Sound
 //   MadomakaseHelper.exe --notifications popup              opens or closes the list on the bar, for a shortcut (Launcher.cs)
@@ -18,7 +23,9 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.ServiceProcess;
+using System.Threading;
 using Microsoft.Win32;
+using Microsoft.Win32.SafeHandles;
 
 public static class Notices
 {
@@ -28,6 +35,7 @@ public static class Notices
         [PreserveSig] int GetProfile([MarshalAs(UnmanagedType.LPWStr)] out string profile);
         [PreserveSig] int PutProfile([MarshalAs(UnmanagedType.LPWStr)] string profile);
     }
+    [DllImport("advapi32.dll")] static extern int RegNotifyChangeKeyValue(SafeRegistryHandle key, bool subtree, uint filter, SafeWaitHandle done, bool asynchronous);
     const string Quiet = "Microsoft.QuietHoursProfile.AlarmsOnly", Loud = "Microsoft.QuietHoursProfile.Unrestricted";
 
     [ComImport, Guid("43826d1e-e718-42ee-bc55-a1e261c37bfe"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -64,10 +72,98 @@ public static class Notices
         }
     }
 
+    static IQuietHoursSettings QuietHours() { return (IQuietHoursSettings)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("F53321FA-34F8-4B7F-B9A3-361877CB94CF"))); }
     static void Disturb(string profile)
     {
-        var q = (IQuietHoursSettings)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("F53321FA-34F8-4B7F-B9A3-361877CB94CF")));
+        var q = QuietHours();
         try { Marshal.ThrowExceptionForHR(q.PutProfile(profile)); } finally { Marshal.ReleaseComObject(q); }
+    }
+    static string Profile()
+    {
+        var q = QuietHours();
+        string p;
+        try { Marshal.ThrowExceptionForHR(q.GetProfile(out p)); } finally { Marshal.ReleaseComObject(q); }
+        return p;
+    }
+
+    // ---------------------------------------------------------------- Windows' own sounds (Control Panel > Sound > Sounds)
+    const string Schemes = @"AppEvents\Schemes", SoundsBefore = "sounds_before", SchemeBefore = "scheme_before";
+    static readonly string[] Events = { "Notification.Default", "Notification.IM", "Notification.Mail", "Notification.Reminder", "Notification.SMS", "SystemNotification", "MailBeep", "MessageNudge" };
+
+    static RegistryKey Event(string name) { return Registry.CurrentUser.OpenSubKey(Schemes + @"\Apps\.Default\" + name + @"\.Current", true); }
+    static string FileOf(RegistryKey k) { return k.GetValue("", null, RegistryValueOptions.DoNotExpandEnvironmentNames) as string; }
+    static string Scheme() { using (var k = Registry.CurrentUser.OpenSubKey(Schemes)) return k == null ? "" : k.GetValue("") as string ?? ""; }
+
+    // Those that have a sound lose it, and what it was is written down first. Again after the user chose another scheme.
+    static void Hush()
+    {
+        var s = HelperSettings.Load();
+        var d = Mine(s);
+        string scheme = Scheme();
+        var before = Json.Get(d, SchemeBefore) as string == scheme ? Json.Obj(Json.Get(d, SoundsBefore)) : null;
+        if (before == null) before = new Dictionary<string, object>();
+        var now = new List<string>();
+        foreach (var name in Events)
+            using (var k = Event(name))
+            {
+                string file = k == null ? null : FileOf(k);
+                if (string.IsNullOrEmpty(file)) continue;
+                before[name] = file;
+                now.Add(name);
+            }
+        if (now.Count == 0) return;
+        d[SoundsBefore] = before;
+        d[SchemeBefore] = scheme;
+        HelperSettings.Save(s);
+        foreach (var name in now) using (var k = Event(name)) k.SetValue("", "", RegistryValueKind.String);
+    }
+
+    // d: what was written down. Not where the user has chosen another scheme or another sound since
+    static void Unhush(Dictionary<string, object> d)
+    {
+        var before = Json.Obj(Json.Get(d, SoundsBefore));
+        if (before != null && Json.Get(d, SchemeBefore) as string == Scheme())
+            foreach (var name in Events)
+            {
+                string file = Json.Get(before, name) as string;
+                if (string.IsNullOrEmpty(file)) continue;
+                using (var k = Event(name))
+                    if (k != null && string.IsNullOrEmpty(FileOf(k))) k.SetValue("", file, file.Contains("%") ? RegistryValueKind.ExpandString : RegistryValueKind.String);
+            }
+        d.Remove(SoundsBefore);
+        d.Remove(SchemeBefore);
+    }
+
+    // Do not disturb was switched, here or in Windows: on again while madomakase shows the notifications. Sleeps until then.
+    static void Watch(Action<string> log)
+    {
+        const string where = @"Software\Microsoft\Windows\CurrentVersion\CloudStore\Store\DefaultAccount\Current\default$windows.data.donotdisturb.quiethourssettings";
+        var times = new Queue<DateTime>();
+        while (true)
+        {
+            try
+            {
+                using (var k = Registry.CurrentUser.OpenSubKey(where))
+                using (var changed = new AutoResetEvent(false))
+                    while (k != null && RegNotifyChangeKeyValue(k.Handle, true, 5, changed.SafeWaitHandle, true) == 0)       // NAME | LAST_SET
+                    {
+                        // after asking: no change is missed
+                        if (Mode(HelperSettings.Load()) == "own" && Profile() != Quiet)
+                        {
+                            while (times.Count > 0 && DateTime.UtcNow - times.Peek() > TimeSpan.FromMinutes(1)) times.Dequeue();
+                            // another program wants it otherwise again and again: no fight that never ends
+                            if (times.Count >= 5) { log("notifications: Do not disturb is switched off again and again, left so"); return; }
+                            times.Enqueue(DateTime.UtcNow);
+                            Disturb(Quiet);
+                            log("notifications: Do not disturb is on again");
+                        }
+                        changed.WaitOne();
+                        Thread.Sleep(300);                                    // one switch writes more than once
+                    }
+            }
+            catch (Exception e) { log(ErrorLog.Add("notifications", e)); }
+            Thread.Sleep(600000);                                             // Windows has not kept anything there yet
+        }
     }
 
     public static string Mode(Dictionary<string, object> s) { return Json.Get(Mine(s), "mode") as string == "own" ? "own" : Switch ? "windows" : "off"; }
@@ -84,10 +180,20 @@ public static class Notices
         if (mode == old) return;
         var d = Mine(s);
         if (!d.ContainsKey("before")) d["before"] = Switch;
-        if (mode == "own") { Disturb(Quiet); Switch = true; }
-        else { if (old == "own") Disturb(Loud); Switch = mode == "windows"; }
+        // written down first: the running helper looks there when Do not disturb changes
+        object was = Json.Get(d, "mode");
         d["mode"] = mode;
         HelperSettings.Save(s);
+        try
+        {
+            if (mode == "own") { Disturb(Quiet); Switch = true; Hush(); }
+            else
+            {
+                if (old == "own") { Disturb(Loud); Unhush(d); HelperSettings.Save(s); }
+                Switch = mode == "windows";
+            }
+        }
+        catch { Change(x => { if (was == null) x.Remove("mode"); else x["mode"] = was; }); if (mode == "own" && old != "own") try { Disturb(Loud); } catch { } throw; }
         Publish(false);
     }
 
@@ -96,10 +202,12 @@ public static class Notices
         var s = HelperSettings.Load();
         var d = Mine(s);
         if (!d.ContainsKey("before")) return;
-        if (Mode(s) == "own") Disturb(Loud);
-        Switch = Json.Bool(Json.Get(d, "before"), true);
+        bool own = Mode(s) == "own";
+        Unhush(d);
         s.Remove(Key);
         HelperSettings.Save(s);
+        if (own) Disturb(Loud);
+        Switch = Json.Bool(Json.Get(d, "before"), true);
         Publish(false);
     }
 
@@ -121,15 +229,16 @@ public static class Notices
             { { "own", Mode(s) == "own" }, { "silent", Silent(s) }, { "busy", busy }, { "sound", Sounds(s) && !Plop.Mute(s) }, { "seconds", Seconds(s) }, { "blocked", Blocked(s) } });
     }
 
-    // when the helper starts: Do not disturb as it has to be, in case it was changed meanwhile
+    // when the helper starts: Do not disturb and Windows' sounds as they have to be, in case they were changed meanwhile
     public static void Start(Action<string> log)
     {
         try
         {
-            if (Mode(HelperSettings.Load()) == "own") Disturb(Quiet);
+            if (Mode(HelperSettings.Load()) == "own") { Disturb(Quiet); Hush(); }
             Publish(false);
         }
         catch (Exception e) { log(ErrorLog.Add("notifications", e)); }
+        new Thread(delegate() { Watch(log); }) { IsBackground = true, Name = "notifications", Priority = ThreadPriority.BelowNormal }.Start();
     }
 
     public static int Command(string[] a)

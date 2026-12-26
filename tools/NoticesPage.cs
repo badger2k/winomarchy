@@ -16,7 +16,7 @@ sealed class NoticesPage : Page
         who = new Picker(Theme.Px(200)) { Value = Notices.Mode(s), Options = new List<Option> {
             new Option { Id = "windows", Name = "Microsoft Windows" }, new Option { Id = "own", Name = "madomakase" }, new Option { Id = "off", Name = Lang.X("Nobody") } } };
         who.Changed += SetMode;
-        Body.Add(new Row("Shown by", "madomakase: popups below the bar and a list on it. Off: Windows throws them away", who), 0);
+        Body.Add(new Row("Shown by", "madomakase: popups below the bar and a list on it, and Windows' own popups and sounds are off. Alarms still ring. Nobody: Windows throws them away", who), 0);
 
         var silent = new Toggle { Checked = Notices.Silent(s) };
         silent.Changed += on => Safe(() => Notices.Change(d => d["silent"] = on));
