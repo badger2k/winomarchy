@@ -140,6 +140,8 @@ static partial class Dock
 
     static void Safe(Action what) { try { what(); } catch (Exception e) { log(ErrorLog.Add("dock", e)); } }
 
+    static bool? asWindows;                                      // null: not looked yet
+
     // settings.json changed, or at start
     public static void LoadSettings()
     {
@@ -149,7 +151,14 @@ static partial class Dock
         WorkArea.DockEverywhere = DockConfig.AllMonitors(s);
         ThreadPool.QueueUserWorkItem(delegate { try { lock (TilingKeys.Gate) if (DockConfig.KeepGap()) log("dock: GlazeWM's gap at the bottom changed"); } catch (Exception e) { log(ErrorLog.Add("dock, gap", e)); } });
         // Windows Mode: the Windows key opens the app menu, as it does Start on plain Windows
-        WinKeyMask.Alone = DockConfig.Windows(s) && DockConfig.Menu(s) != "off" ? WinAlone : null;
+        bool windows = DockConfig.Windows(s);
+        WinKeyMask.Alone = windows && DockConfig.Menu(s) != "off" ? WinAlone : null;
+        // and the launcher's icon is not on the bar
+        if (windows != asWindows)
+        {
+            asWindows = windows;
+            ThreadPool.QueueUserWorkItem(delegate { try { BarConfig.Write(); } catch (Exception e) { log(ErrorLog.Add("dock, bar", e)); } });
+        }
         bool was = on;
         on = DockConfig.On(s);
         if (!on) { if (was) { Clear(); log("dock: off"); } return; }

@@ -95,7 +95,7 @@ public static class BarConfig
             Widget(dir, "MadoDate", ClockQml("the date", Json.Get(layout, "date_format") as string ?? "dddd, d MMMM yyyy", locale, true));
             Widget(dir, "MadoTray", TrayQml(Json.List(Json.Get(layout, "tray_hidden")).OfType<string>()));
 
-            if (QuickLaunch(layout)) Widget(dir, "MadoQuickLaunch", QuickLaunchQml(Json.List(Json.Get(layout, "hidden")).Contains("launcher")));
+            if (QuickLaunch(layout)) Widget(dir, "MadoQuickLaunch", QuickLaunchQml(Json.List(Json.Get(layout, "hidden")).Contains("launcher") || NoLauncher()));
 
             if (TerminalKey(layout)) Widget(dir, "MadoTerminalKey", "// the terminal popup (Win+Shift+Enter) while its icon is off; " + Generated + "\nimport \"../MadoTerminal\"\n\nMadoTerminal {\n    iconHidden: true\n}\n");
 
@@ -113,6 +113,9 @@ public static class BarConfig
                 if (!spacers.Contains(Path.GetFileName(old))) try { Directory.Delete(old, true); } catch { }
         }
     }
+
+    // Windows Mode: the dock has the app menu and the search. Its place and its switch stay as they are, for the other modes
+    static bool NoLauncher() { return DockConfig.Windows(HelperSettings.Load()); }
 
     // The Terminal widget without its icon: Win+Shift+Enter works all the same
     static bool TerminalKey(Dictionary<string, object> layout)
@@ -162,6 +165,7 @@ public static class BarConfig
         var hidden = new HashSet<string>(Json.List(Json.Get(layout, "hidden")).OfType<string>());
         if (Ai.Off) hidden.Add("ai");                  // its place and its switch stay as they are, for when AI comes back
         if (!HelperSettings.Workspaces(HelperSettings.Load())) hidden.Add("workspaces");        // the same: one per monitor, nothing to show
+        if (NoLauncher()) hidden.Add("launcher");
         bool quick = QuickLaunch(layout);              // on the bar even when its icon is off: the widget takes the shortcut
         sb.Append("  " + name + ":\n    layout: madomakase\n    screens:\n      - " + screens + "\n    edge: " + (Bottom(layout) ? "bottom" : "top") + "\n");
         sb.Append("    thickness: " + Height(layout) + "\n    reserve_space: false\n    widgets:\n");

@@ -135,6 +135,7 @@ dock and taskbar are as they were before. Everything else stays: workspaces, sho
 work like plain Windows, so it is the easiest start for everybody who does not know tiling window managers: windows float, and the dock is a taskbar: always visible, edge to edge, with the app menu. The Windows key, pressed alone,
 opens and closes that menu (Ctrl+Esc still opens Start). Only one of the two modes is on at a time. Switched off, everything is as it was before, also a Mac Mode that was on. What you change on the Dock page meanwhile stays; with another width or
 behaviour it is no longer Windows Mode but Mac Mode.
+The launcher's icon is not on the bar in this mode, as the dock has the app menu and the search; Win+Space and Win+S still open the launcher.
 
 ## Win+L, and the mouse pointer
 

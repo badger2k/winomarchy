@@ -69,6 +69,7 @@ tools/Shells.cs                  helper: the bar's Terminal widget: WSL distribu
 tools/Shot.cs                    helper: screenshots (--screenshot)
 tools/ShotShare.cs               helper: what a screenshot can be opened with, saved to and shared with
 tools/Notices.cs                 who shows notifications: Windows, Madomakase or nobody (shared)
+tools/WindowsPopup.cs            hides the window of Windows' own popups while Madomakase shows them (shared)
 tools/NoticesPage.cs             Settings > Notifications
 tools/Keybinds.cs                the shortcuts in GlazeWM's config: read, written, and what they can do (shared)
 tools/Shortcuts.cs               proposals for shortcuts: checked, applied, taken back (shared)

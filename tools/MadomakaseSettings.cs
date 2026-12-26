@@ -922,7 +922,7 @@ class BarPage : Page
 
     internal static readonly string[][] Catalog =
     {
-        new[] { "launcher", "Launcher", "App grid; click to open the launcher", "left" },
+        new[] { "launcher", "Launcher", "App grid; click to open the launcher. Not in Windows Mode: the dock has the app menu and the search", "left" },
         new[] { "workspaces", "Workspaces", "This monitor's 1-5 always, 6-10 when used; click to switch, scroll to cycle", "left" },
         new[] { "time", "Clock", "Click for the calendar", "center" },
         new[] { "date", "Date", "Weekday and date in the Windows regional format", "center" },
@@ -2079,7 +2079,7 @@ class AudioPage : Page
         var volume = new Slider { Width = Theme.Px(300), Min = 0, Max = 100, Value = Plop.Volume(s), Suffix = "%" };
         var tone = new Tiles(Theme.Px(430), Plop.Names) { Index = Array.IndexOf(Plop.Ids, Plop.Tone(s)) };
         var listen = new Btn("Listen", false) { Width = Theme.Px(90) };
-        mute.Changed += on => Safe(() => { Plop.Set("mute", on); Notices.Publish(false); Say(on ? "No sound for notifications" : "Notifications have a sound"); });
+        mute.Changed += on => Safe(() => { Plop.Set("mute", on); Notices.Publish(null); Say(on ? "No sound for notifications" : "Notifications have a sound"); });
         volume.Committed += v => { Safe(() => Plop.Set("volume", v)); Hear(); };
         bool another = false;
         tone.Changed += i => { another = true; Safe(() => Plop.Set("tone", Plop.Ids[i])); Hear(); };

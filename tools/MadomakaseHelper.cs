@@ -471,6 +471,7 @@ static class MadomakaseHelper
         Caffeine.Look();
         LoadFocusNew(); CursorHider.LoadSettings(); WinDrag.LoadSettings(); MouseRules.LoadSettings(); HoverFocus.LoadSettings(); FloatingWorkspaces.LoadSettings(); Layouts.LoadSettings(); ScrollingGlaze.LoadSettings(); Touchpad.LoadSettings(); Taskbar.LoadSettings();
         Dock.LoadSettings();
+        Notices.Look(Log);
     }
 
     // returns whether it was on another one
@@ -623,6 +624,7 @@ static class MadomakaseHelper
         LauncherFocus.OnShow(hwnd);
         AdminPrompt.OnShow(hwnd);
         Taskbar.OnShow(hwnd);
+        WindowsPopup.OnShow(hwnd);
         Corner(hwnd);
         lock (shownLock)
         {

@@ -19,8 +19,11 @@ sealed class NoticesPage : Page
         Body.Add(new Row("Shown by", "madomakase: popups below the bar and a list on it, and Windows' own popups and sounds are off. Alarms still ring. Nobody: Windows throws them away", who), 0);
 
         var silent = new Toggle { Checked = Notices.Silent(s) };
-        silent.Changed += on => Safe(() => Notices.Change(d => d["silent"] = on));
-        Body.Add(new Row("Silent", "No popups; new ones are only in the list on the bar", silent), 0);
+        silent.Changed += on => Safe(() => Notices.SetSilent(on));
+        Body.Add(new Row("Silent", "No popups; new ones are only in the list on the bar. The same switch as Do not disturb in Windows", silent), 0);
+        // switched in Windows, or on the bar, while this page is open
+        var watch = new FileWatch(HelperSettings.FilePath, SynchronizationContext.Current, delegate { if (!IsDisposed) { silent.Checked = Notices.Silent(HelperSettings.Load()); silent.Invalidate(); } });
+        Disposed += delegate { watch.Dispose(); };
 
         var sound = new Toggle { Checked = Notices.Sounds(s) };
         sound.Changed += on => Safe(() => Notices.Change(d => d["sound"] = on));
@@ -28,7 +31,7 @@ sealed class NoticesPage : Page
 
         var time = new Slider { Width = Theme.Px(220), Min = 2, Max = 30, Value = Notices.Seconds(s), Suffix = " s" };
         time.Committed += v => Safe(() => Notices.Change(d => d["seconds"] = v));
-        Body.Add(new Row("How long a popup stays", "It waits while the mouse is on it", time), 0);
+        Body.Add(new Row("How long a popup stays", "It waits while the mouse is on it. Alarms and reminders that Windows keeps stay until you answer them", time), 0);
 
         Body.Add(new Heading("Apps", "Off: no popup, and not in the list on the bar. Apps appear here once they have sent something"), 0);
         var blocked = Notices.Blocked(s);
@@ -56,7 +59,7 @@ sealed class NoticesPage : Page
             {
                 Notices.SetMode(mode);
                 // the popups come from the bell on the bar
-                var bell = Features.All.Find(f => f.Page == "notifications");
+                var bell = Features.All.Find(f => f.Widget == "notifications");
                 if (mode == "own" && !Features.IsOn(bell)) Features.Set(bell, true);
             }
             catch (Exception e) { error = e.Message; }

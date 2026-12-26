@@ -238,10 +238,10 @@ function Invoke-Uninstall([string]$Root) {
             & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Get-SetupFile $Root 'Set-ShellProfile.ps1') -Restore 2>&1 | ForEach-Object { Write-Ok "$_" } }
         if ($LASTEXITCODE -ne 0) { Write-Note "the PowerShell profile could not be removed; it is in $ProfileDir" }
     }
+    # Windows shows its notifications again, whatever else stays: nobody else would
+    if (Test-Path "$HelperDir\$HelperName.exe") { Start-Process "$HelperDir\$HelperName.exe" '--notifications', 'restore' -Wait }
     if ($a.windows) { Write-Step 'Putting Windows settings back'; Restore-WindowsState; Restore-Touchpad
         Restore-Terminals ($a.profile -or -not $script:Profile7)
-        # Windows shows its notifications again
-        if (Test-Path "$HelperDir\$HelperName.exe") { Start-Process "$HelperDir\$HelperName.exe" '--notifications', 'restore' -Wait }
         Write-Ok 'Win+Q, Win+S, Win+K and Win+O at the next sign-in' }
     if ($a.pictures) { Write-Step "Deleting the themes' wallpapers"; Remove-ThemePictures }              # they are named in a file of the themes
     if ($a.files) {

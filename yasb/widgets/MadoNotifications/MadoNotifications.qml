@@ -34,7 +34,7 @@ Item {
     readonly property string helper: folder + "MadomakaseHelper.exe"
     readonly property bool mainMonitor: Qt.application.screens.length > 0 && Qt.application.screens[0].name === Screen.name
 
-    // notifications.json: own, silent, busy, sound, seconds, blocked
+    // notifications.json: own, silent, busy, showing (Windows has a popup up, which is hidden), sound, seconds, blocked
     property var settings: ({ own: false, silent: false, busy: false, seconds: 6, blocked: [] })
     property string seen: ""
     property var known: null            // ids that were there before; null: not looked yet
@@ -101,19 +101,59 @@ Item {
             const n = list.find(n => n.id === toasts.get(i).number)
             toasts.setProperty(i, "picture", n.logo || n.icon)
         }
-        if (before === null || !mainMonitor || !settings.own || settings.silent || settings.busy)
+        if (before === null || !mainMonitor || !settings.own)
             return
         const fresh = list.filter(n => !before.has(n.id) && !settings.blocked.includes(n.appId)).slice(0, 4).reverse()
+        if (settings.silent || settings.busy) {
+            // does Windows let it pass all the same, as an alarm? Over a film only one that stays
+            if (fresh.length > 0) {
+                waiting = waiting.concat(fresh.map(n => n.id))
+                pass.interval = settings.busy ? 9000 : 1200
+                pass.restart()
+            }
+            return
+        }
         // one sound for several that come together; the alarms of Windows' clock ring by themselves
         if (fresh.some(n => !String(n.appId).startsWith("Microsoft.WindowsAlarms_")) && settings.sound !== false && Date.now() - rang > 3000) {
             rang = Date.now()
             ringer.run()
         }
-        for (const n of fresh) {
-            toasts.insert(0, { number: n.id, app: n.appName, title: n.title, body: n.body, picture: n.logo || n.icon })
-            if (toasts.count > 4)
-                toasts.remove(4)
+        fresh.forEach(pop)
+    }
+
+    function pop(n: var): void {
+        toasts.insert(0, { number: n.id, app: n.appName, title: n.title, body: n.body, picture: n.logo || n.icon })
+        if (toasts.count > 4)
+            toasts.remove(4)
+    }
+
+    // came while it is silent, or while a film has all of the screen
+    property var waiting: []
+    Timer {
+        id: pass
+
+        onTriggered: {
+            root.look()
+            const ids = root.waiting
+            root.waiting = []
+            if (root.settings.showing === true)
+                center.notifications.filter(n => ids.includes(n.id)).slice(0, 4).reverse().forEach(root.pop)
         }
+    }
+
+    // a click: what a click on Windows' own popup does. An alarm rings until its notification is gone
+    function answer(number: real): void {
+        center.activate(number)
+        ending.number = number
+        ending.restart()
+    }
+    Timer {
+        id: ending
+
+        property real number: 0
+
+        interval: 500
+        onTriggered: if (center.notifications.some(n => n.id === number)) center.dismiss(number)
     }
 
     function drop(number: real): void {
@@ -304,8 +344,25 @@ Item {
                     border.color: toastArea.containsMouse ? root.colors.accent : root.theme.popup.border
                     radius: root.theme.popup.radius
 
+                    // Windows still has its own up, for a moment longer than ours, or until somebody answers it: an alarm, a call or a reminder
+                    property bool held: false
+                    property bool stays: false
+                    readonly property double since: Date.now()
+
                     // it waits while the mouse is on it
-                    Timer { interval: root.settings.seconds * 1000; running: !toastArea.containsMouse; onTriggered: root.drop(toast.model.number) }
+                    Timer {
+                        interval: toast.held ? 1000 : root.settings.seconds * 1000
+                        repeat: true
+                        running: !toastArea.containsMouse
+                        onTriggered: {
+                            root.look()
+                            if (root.settings.showing === true) {
+                                toast.held = true
+                                toast.stays = Date.now() - toast.since > Math.max(10, root.settings.seconds + 5) * 1000
+                            } else
+                                root.drop(toast.model.number)
+                        }
+                    }
 
                     MouseArea {
                         id: toastArea
@@ -318,7 +375,7 @@ Item {
                         onClicked: mouse => {
                             const number = toast.model.number
                             if (mouse.button === Qt.LeftButton)
-                                center.activate(number)
+                                root.answer(number)
                             else
                                 center.dismiss(number)
                             root.drop(number)
@@ -347,6 +404,7 @@ Item {
                         Label { width: parent.width; visible: text !== ""; text: toast.model.app; textFormat: Text.PlainText; elide: Text.ElideRight; color: root.colors.textTertiary; font.family: root.theme.popup.font.family; font.pixelSize: 11 }
                         Label { width: parent.width; visible: text !== ""; text: toast.model.title; textFormat: Text.PlainText; elide: Text.ElideRight; color: root.colors.text; font.family: root.theme.popup.font.family; font.pixelSize: 13; font.weight: 600 }
                         Label { width: parent.width; visible: text !== ""; text: toast.model.body; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight; color: root.colors.textSecondary; font.family: root.theme.popup.font.family; font.pixelSize: 12 }
+                        Label { width: parent.width; topPadding: 4; visible: toast.stays; text: root.t("Click: open") + "   " + root.t("Right-click: put away"); color: root.colors.textTertiary; font.family: root.theme.popup.font.family; font.pixelSize: 11 }
                     }
                 }
             }
@@ -387,7 +445,7 @@ Item {
                 else if (event.key === Qt.Key_Up)
                     root.step(-1)
                 else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && root.chosen !== 0) {
-                    center.activate(root.chosen)
+                    root.answer(root.chosen)
                     popup.close()
                 } else if (event.key === Qt.Key_Delete && root.chosen !== 0) {
                     const gone = root.chosen, at = root.order.indexOf(gone)
@@ -488,7 +546,7 @@ Item {
                                         center.dismiss(card.item.id)
                                         return
                                     }
-                                    center.activate(card.item.id)
+                                    root.answer(card.item.id)
                                     popup.close()
                                 }
                             }
