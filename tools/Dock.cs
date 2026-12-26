@@ -1,4 +1,4 @@
-// Dock (beta): a small dock at the bottom of the screen for programs, files, commands and madomakase's own shortcuts, with the open
+// Dock: a small dock at the bottom of the screen for programs, files, commands and madomakase's own shortcuts, with the open
 // programs beside them. Settings > Dock; what is in it and how it behaves: DockConfig.cs. Off, nothing of this runs.
 //
 // It is a window of its own per monitor, always on top and never active. Three ways:

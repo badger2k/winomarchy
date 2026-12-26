@@ -653,14 +653,14 @@ class ModeCard : Pictures
         if (mode == "windows")
         {
             title = Lang.T("Windows Mode", "Windows-Modus"); note = Lang.T("The easiest start", "Der leichteste Einstieg");
-            text = Lang.T("Windows float and overlap, as you know it. The dock (beta) at the bottom is your taskbar, and the Windows key opens a menu with all programs. Nothing new to learn.",
-                          "Fenster schweben und \u00fcberlappen sich, wie gewohnt. Das Dock (Beta) unten ist deine Taskleiste, und die Windows-Taste \u00f6ffnet ein Men\u00fc mit allen Programmen. Nichts Neues zu lernen.");
+            text = Lang.T("Windows float and overlap, as you know it. The dock at the bottom is your taskbar, and the Windows key opens a menu with all programs. Nothing new to learn.",
+                          "Fenster schweben und \u00fcberlappen sich, wie gewohnt. Das Dock unten ist deine Taskleiste, und die Windows-Taste \u00f6ffnet ein Men\u00fc mit allen Programmen. Nichts Neues zu lernen.");
         }
         else if (mode == "mac")
         {
             title = Lang.T("Mac Mode", "Mac-Modus"); note = Lang.T("If you come from a Mac", "Wenn du vom Mac kommst");
-            text = Lang.T("Windows float here, too. A small dock (beta) in the middle of the bottom edge has your favourite programs and what is open.",
-                          "Auch hier schweben Fenster. Ein kleines Dock (Beta) unten in der Mitte zeigt deine Lieblingsprogramme und was offen ist.");
+            text = Lang.T("Windows float here, too. A small dock in the middle of the bottom edge has your favourite programs and what is open.",
+                          "Auch hier schweben Fenster. Ein kleines Dock unten in der Mitte zeigt deine Lieblingsprogramme und was offen ist.");
         }
         else
         {

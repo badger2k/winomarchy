@@ -2,7 +2,7 @@
 
 [Back to the README](../README.md)
 
-**On this page:** [Layouts](#layouts) · [Moving and sizing with the mouse](#moving-and-sizing-with-the-mouse) · [Workspaces per monitor](#workspaces-per-monitor) · [See-through windows](#see-through-windows) · [Touchpad swipes](#touchpad-swipes) · [Mac Mode](#mac-mode) · [Windows Mode](#windows-mode) · [Windows' taskbar and the bar's position](#windows-taskbar-and-the-bars-position) · [The dock (beta)](#the-dock-beta) · [Win+L, and the mouse pointer](#winl-and-the-mouse-pointer)
+**On this page:** [Layouts](#layouts) · [Moving and sizing with the mouse](#moving-and-sizing-with-the-mouse) · [Workspaces per monitor](#workspaces-per-monitor) · [See-through windows](#see-through-windows) · [Touchpad swipes](#touchpad-swipes) · [Mac Mode](#mac-mode) · [Windows Mode](#windows-mode) · [Windows' taskbar and the bar's position](#windows-taskbar-and-the-bars-position) · [The dock](#the-dock) · [Win+L, and the mouse pointer](#winl-and-the-mouse-pointer)
 
 ## Layouts
 
@@ -88,7 +88,7 @@ monitor; at the bottom, leave the taskbar hidden, else it covers the bar when it
 after an update changes it to hidden, once. Choose auto-hide again and it stays. If MadomakaseHelper is ended by force while
 the taskbar is hidden, it stays hidden until the helper runs again or Explorer is restarted.
 
-## The dock (beta)
+## The dock
 
 A small dock at the bottom of the screen for programs, commands and shortcuts, in the colours of the theme. It is off by
 default: **Settings > Dock**, or `mado dock on`. While it is on, Windows' taskbar is hidden; switched off, the taskbar is as it was before.

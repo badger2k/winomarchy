@@ -33,8 +33,8 @@ or gets the default on a fresh PC.
 | `-Reset` | start over with the default configuration instead of keeping your changes |
 | `-Scrolling` | window scrolling mode (niri): every workspace starts in the [Scrolling](windows.md#layouts) layout |
 | `-NoTiling` | no automatic tiling: windows float, everything else works the same (Win+Alt+T switches it) |
-| `-MacMode` | [Mac Mode](windows.md#mac-mode): no tiling, and the dock (beta) instead of Windows' taskbar |
-| `-WindowsMode` | [Windows Mode](windows.md#windows-mode): no tiling, and the dock (beta) as a taskbar from edge to edge, with an app menu |
+| `-MacMode` | [Mac Mode](windows.md#mac-mode): no tiling, and the dock instead of Windows' taskbar |
+| `-WindowsMode` | [Windows Mode](windows.md#windows-mode): no tiling, and the dock as a taskbar from edge to edge, with an app menu |
 | `-SkipTaskbar` | leave the Windows taskbar alone |
 | `-SkipSquareCorners` | rounded window corners (also in Settings > Windows) |
 | `-SkipSpawnAtCursor` | keep GlazeWM's default of opening new windows on the focused monitor |

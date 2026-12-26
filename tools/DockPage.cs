@@ -11,7 +11,7 @@ using System.Windows.Forms;
 
 class DockPage : Page
 {
-    public DockPage() : base("dock", "Dock", "Beta: a small dock at the bottom of the screen for programs, commands and shortcuts.") { }
+    public DockPage() : base("dock", "Dock", "A small dock at the bottom of the screen for programs, commands and shortcuts.") { }
 
     static readonly string[] Behaviours = { "Dodge windows", "Always visible", "Auto-hide" };          // as DockConfig.Modes
     static readonly string[] Broad = { "As its icons", "Across the screen", "Edge to edge" }, BroadText =        // as DockConfig.Widths
@@ -49,7 +49,7 @@ class DockPage : Page
             Save(x => DockConfig.Turn(x, v));
             Say(v ? "The dock is on. Windows' taskbar is hidden" : "The dock is off");
         };
-        Body.Add(new Row("Show the dock", "Hides Windows' taskbar, too; switched off again, the taskbar is as it was before. This is a beta: tell us what does not work, on the Feedback page", on), 0);
+        Body.Add(new Row("Show the dock", "Hides Windows' taskbar, too; switched off again, the taskbar is as it was before", on), 0);
 
         var mode = new Tiles(Theme.Px(400), Behaviours) { Index = Array.IndexOf(DockConfig.Modes, DockConfig.Mode(s)) };
         var how = new Row("Behaviour", Explained[mode.Index], mode);

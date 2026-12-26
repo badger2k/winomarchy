@@ -108,7 +108,7 @@ function Get-AdminText([hashtable]$o) {
 }
 
 # How windows are arranged, as one choice. The layout of a workspace may be another one: that is "tiling" here
-$Arrangements = [ordered]@{ tiling = 'Tiling: they arrange themselves'; scrolling = 'Scrolling: side by side, as in niri'; floating = 'Floating: as on plain Windows'; mac = 'Mac Mode: floating, with a dock (beta)'; windows = 'Windows Mode: with a taskbar (beta)' }
+$Arrangements = [ordered]@{ tiling = 'Tiling: they arrange themselves'; scrolling = 'Scrolling: side by side, as in niri'; floating = 'Floating: as on plain Windows'; mac = 'Mac Mode: floating, with a dock'; windows = 'Windows Mode: with a taskbar' }
 function Get-Arrangement([hashtable]$o) { if ($o.windows) { 'windows' } elseif ($o.mac) { 'mac' } elseif ($o.floating) { 'floating' } elseif ($o.scrolling) { 'scrolling' } else { 'tiling' } }
 function Set-Arrangement([hashtable]$o, [string]$To) {
     if ($To -eq (Get-Arrangement $o)) { return }               # not touched: what is set stays, all of it

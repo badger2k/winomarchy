@@ -1575,10 +1575,10 @@ class ModesPage : Page
         Body.Add(new Row("Tile windows", "Off: every window floats like on plain Windows, Win+arrows snap. Also Win+Alt+T", tiling), 0);
         mac = new Toggle();
         mac.Changed += v => Change(x => DockConfig.SetMac(x, v), v ? "Mac Mode on: windows float, and the dock is there" : "Mac Mode off: everything as it was before");
-        Body.Add(new Row("Mac Mode", "Two switches in one: windows float, and the dock (beta) takes the place of Windows' taskbar. How it looks and behaves: Dock page", mac), 0);
+        Body.Add(new Row("Mac Mode", "Two switches in one: windows float, and the dock takes the place of Windows' taskbar. How it looks and behaves: Dock page", mac), 0);
         windows = new Toggle();
         windows.Changed += v => Change(x => DockConfig.SetWindows(x, v), v ? "Windows Mode on: windows float, and the dock is a taskbar" : "Windows Mode off: everything as it was before");
-        Body.Add(new Row("Windows Mode", "The easiest start if tiling is new to you: windows float, and the dock (beta) is a taskbar, always visible, edge to edge, with the app menu, which the Windows key opens. Only one of the two modes is on", windows), 0);
+        Body.Add(new Row("Windows Mode", "The easiest start if tiling is new to you: windows float, and the dock is a taskbar, always visible, edge to edge, with the app menu, which the Windows key opens. Only one of the two modes is on", windows), 0);
         Body.Space(20);
         Refresh(s);
         Body.ResumeLayout();
